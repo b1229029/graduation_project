@@ -9,7 +9,8 @@
 <head>
     <meta charset="UTF-8">
     <title>AI 會議助手</title>
-    
+
+    <script src="config.js?v=2026-11-11-tunnel"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
     <script src="https://fastly.jsdelivr.net/npm/markmap-lib@0.15.4/dist/browser/index.min.js"></script>
     <script src="https://fastly.jsdelivr.net/npm/markmap-view@0.15.4/dist/browser/index.min.js"></script>
@@ -280,7 +281,7 @@
     <script src="summary_export.js?v=2026-08-13-export"></script>
     <script src="ui_manager.js?v=2026-07-20-transcript-images"></script>
     <script src="rag_timeline.js?v=2026-10-04-rag-time-2"></script>
-    <script src="record.js?v=2026-10-04-rag-time"></script>
+    <script src="record.js?v=2026-11-11-tunnel"></script>
 
     <script>
         // 這段處理圖片上傳的 REST API 流程；record.js 另有 WebSocket 圖片流程，
@@ -322,7 +323,7 @@
 
             try {
                 // 呼叫 FastAPI 後端路由進行視覺辨識
-                const response = await fetch("http://127.0.0.1:8000/vision/analyze", {
+                const response = await fetch(`${window.APP_CONFIG.API_BASE_URL}/vision/analyze`, {
                     method: "POST",
                     body: formData
                 });

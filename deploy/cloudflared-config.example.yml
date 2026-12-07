@@ -1,0 +1,32 @@
+# Cloudflare Tunnel 設定範本（cloudflared 使用）
+#
+# 使用方式（完整步驟見 README「對外展示（Cloudflare Tunnel）」）：
+# 1. 把下方所有 example.com 換成你的網域。
+# 2. 把 <TUNNEL_ID> 換成 `cloudflared tunnel create` 顯示的 ID，<使用者名稱> 換成 Windows 使用者名稱。
+# 3. 存成 C:\Users\<使用者名稱>\.cloudflared\config.yml
+#
+# 子網域名稱必須是 app / api / ws；前端 config.js 會依此推算 API 與 WebSocket 網址。
+
+tunnel: <TUNNEL_ID>
+credentials-file: C:\Users\<使用者名稱>\.cloudflared\<TUNNEL_ID>.json
+
+ingress:
+  # 前端頁面：從專案根目錄執行 `python -m http.server 5500`。
+  # ⚠️ 只放行 .html 與 .js。專案根目錄還有 .env、credentials.json、token.json
+  #    與 .py 原始碼，絕對不能讓它們被公開下載。
+  - hostname: app.example.com
+    path: \.(html|js)$
+    service: http://127.0.0.1:5500
+  - hostname: app.example.com
+    service: http_status:404
+
+  # FastAPI REST API（uvicorn main:app，預設 port 8000）
+  - hostname: api.example.com
+    service: http://127.0.0.1:8000
+
+  # listener.py WebSocket（port 8765）；cloudflared 會自動處理 WebSocket 升級。
+  - hostname: ws.example.com
+    service: http://127.0.0.1:8765
+
+  # 其他請求一律回 404（cloudflared 規定最後一條必須是不帶 hostname 的規則）
+  - service: http_status:404

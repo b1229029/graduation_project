@@ -7,7 +7,7 @@
  * - WebSocket listener.py：即時轉錄、圖片分析、摘要與行事曆事件。
  * - FastAPI REST API：儲存會議結果與完整音訊。
  */
-const API_BASE_URL = "http://127.0.0.1:8000"; 
+const API_BASE_URL = window.APP_CONFIG.API_BASE_URL; // 由 config.js 依目前網址決定
 const urlParams = new URLSearchParams(window.location.search);
 const currentMeetingId = urlParams.get('meeting_id');
 const currentMeetingTopic = urlParams.get('topic');
@@ -21,8 +21,8 @@ UIManager.init(currentMeetingTopic);
 // 2. 建立 WebSocket 連線與訊息處理
 function setupWebSocket() {
     // 建立與 listener.py 的 WebSocket 連線，後續所有即時轉錄與摘要都走這條通道。
-    let host = window.location.hostname; if (!host || host === "") host = "192.168.150.5";
-    ws = new WebSocket(`ws://${host}:8765`);
+    // 網址由 config.js 決定：本機為 ws://<host>:8765，Cloudflare Tunnel 為 wss://ws.<網域>。
+    ws = new WebSocket(window.APP_CONFIG.WS_URL);
 
     window.ws = ws;
 

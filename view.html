@@ -8,6 +8,7 @@
 <head>
     <meta charset="UTF-8">
     <title>檢視會議紀錄 - 分頁模式</title>
+    <script src="config.js?v=2026-11-11-tunnel"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
     <script src="https://fastly.jsdelivr.net/npm/markmap-lib@0.15.4/dist/browser/index.min.js"></script>
     <script src="https://fastly.jsdelivr.net/npm/markmap-view@0.15.4/dist/browser/index.min.js"></script>
@@ -146,7 +147,7 @@
 
     <script>
         // 讀取會議資料所需的 API 根路徑與 URL 參數。
-        const API_BASE_URL = "http://127.0.0.1:8000"; 
+        const API_BASE_URL = window.APP_CONFIG.API_BASE_URL;
         const urlParams = new URLSearchParams(window.location.search);
         const meetingId = urlParams.get('meeting_id');
 

@@ -317,6 +317,73 @@ Test-NetConnection 127.0.0.1 -Port 8765
 
 在三個執行服務的終端機中分別按 `Ctrl+C`。關閉終端機前先停止服務，可避免連接埠仍被背景程序占用。MySQL 可在 XAMPP Control Panel 或 Windows 服務管理工具中停止。
 
+## 對外展示（Cloudflare Tunnel）
+
+讓評審用手機掃 QR code 就能使用所有功能。這需要兩個條件：外網連得到的網址，以及 HTTPS（瀏覽器規定只有 HTTPS 網頁能使用麥克風）。`192.168.x.x` 這類區網 IP 兩者都做不到；Cloudflare Tunnel 可免費提供，也不需要設定路由器。
+
+前端的連線網址由 `config.js` 自動決定：
+
+| 開啟方式 | REST API | WebSocket |
+|----------|----------|-----------|
+| `https://app.<網域>/...` | `https://api.<網域>` | `wss://ws.<網域>` |
+| 其他（本機、區網） | `http://<目前主機>:8000` | `ws://<目前主機>:8765` |
+
+### 需要準備
+
+- 一個加入 Cloudflare 的網域（可直接在 Cloudflare 購買，或把現有網域的 DNS 移到 Cloudflare）。
+- 執行所有服務的電腦（MySQL、FastAPI、Listener、前端）。展示期間必須保持開機並連上網路。
+
+### 設定步驟
+
+以下指令中的 `example.com` 請換成你的網域。
+
+1. 安裝 cloudflared：
+
+   ```powershell
+   winget install --id Cloudflare.cloudflared
+   ```
+
+2. 登入 Cloudflare 並建立 tunnel。`login` 會開啟瀏覽器，選擇要使用的網域並授權；`create` 會顯示 tunnel ID，並在 `C:\Users\<使用者名稱>\.cloudflared\` 產生 `<TUNNEL_ID>.json`。
+
+   ```powershell
+   cloudflared tunnel login
+   cloudflared tunnel create meeting-demo
+   ```
+
+3. 為三個子網域建立 DNS 紀錄（名稱必須是 `app`、`api`、`ws`）：
+
+   ```powershell
+   cloudflared tunnel route dns meeting-demo app.example.com
+   cloudflared tunnel route dns meeting-demo api.example.com
+   cloudflared tunnel route dns meeting-demo ws.example.com
+   ```
+
+4. 把 `deploy/cloudflared-config.example.yml` 複製成 `C:\Users\<使用者名稱>\.cloudflared\config.yml`，換掉網域、tunnel ID 與使用者名稱。
+5. 依「使用方式」啟動 Listener、FastAPI 與前端（`python -m http.server 5500`），再開一個終端機啟動 tunnel：
+
+   ```powershell
+   cloudflared tunnel run meeting-demo
+   ```
+
+6. QR code 指向 `https://app.example.com/login.html`。
+
+### 展示前檢查
+
+用手機關閉 Wi-Fi、只用行動網路測試：
+
+1. `https://api.example.com/docs` 能顯示 FastAPI 文件。
+2. `https://app.example.com/.env` 與 `https://app.example.com/main.py` 必須顯示 404，確認機密檔案與原始碼沒有外流。
+3. 註冊、登入、建立資料夾與會議。
+4. 麥克風錄音：瀏覽器會詢問麥克風權限，允許後應出現即時逐字稿。
+5. 上傳音訊檔、圖片分析、AI 摘要、心智圖點擊跳轉播放。
+6. 從 `view.html` 開啟歷史會議，測試音訊播放與 RAG 問答。
+
+### 注意事項
+
+- **快取**：Cloudflare 會快取 `.js` 檔。修改 JS 後，要一併更新 HTML 中 `<script src="...?v=...">` 的版本字串，否則手機可能拿到舊版程式。
+- **安全性**：網址公開後，任何拿到連結的人都能註冊並使用系統，也會消耗 AI API 額度；目前 API 也沒有權限驗證（見「目前限制與安全提醒」）。只在展示期間執行 `cloudflared`，結束後立刻按 `Ctrl+C` 關閉。
+- **改用 XAMPP Apache 提供前端時**：把 `config.yml` 中 `app` 兩條規則的 service 改成 `http://127.0.0.1:80`，QR code 網址要加上 htdocs 內的資料夾路徑；同樣不能把 `.env`、`credentials.json`、`token.json` 放進 htdocs。
+
 ## API 端點
 
 | Endpoint | Method | 功能 |
@@ -383,6 +450,7 @@ graduation_project/
 ├── dashboard.html                  # 資料夾與會議管理頁
 ├── index.html                      # 即時會議錄製頁
 ├── view.html                       # 歷史會議檢視頁
+├── config.js                       # 前端 API／WebSocket 網址設定（本機或 Cloudflare Tunnel）
 ├── audio_manager.js                # 瀏覽器錄音工具
 ├── record.js                       # 會議頁主控制器與後端串接
 ├── ui_manager.js                   # 前端 UI 狀態與畫面渲染管理
@@ -395,7 +463,10 @@ graduation_project/
 │   ├── ai_service.py               # AI 摘要與圖片分析服務
 │   ├── audio_service.py            # Whisper、OpenCC、議程追蹤與討論標記
 │   ├── calendar_service.py         # Google Calendar 事件建立
-│   └── rag_service.py              # 會議內容檢索增強問答
+│   ├── rag_service.py              # 會議內容檢索增強問答
+│   └── timestamp_utils.py          # 逐字稿時間戳解析與校正
+├── deploy/
+│   └── cloudflared-config.example.yml  # Cloudflare Tunnel 設定範本
 ├── docs/
 │   ├── 需求規格書.pdf
 │   ├── 設計文件書.pdf
@@ -442,7 +513,7 @@ graduation_project/
 - 音訊、圖片及 WebSocket 上傳尚未設定檔案大小限制。
 - API 金鑰、`credentials.json` 和 `token.json` 都只能保存在本機，不可提交到 Git 或公開分享。
 
-在加入身分驗證、資源存取控制、限制 CORS 來源及上傳大小前，請勿直接部署至公開網路。
+在加入身分驗證、資源存取控制、限制 CORS 來源及上傳大小前，請勿直接部署至公開網路。若需讓評審從外網使用，請依「對外展示（Cloudflare Tunnel）」只在展示期間短暫開放。
 
 ## 授權
 

@@ -386,7 +386,10 @@ async def audio_handler(websocket):
 async def main():
     """啟動 WebSocket server 並保持事件迴圈常駐。"""
     print(f"🚀 WebSocket 啟動於 ws://{WS_HOST}:{WS_PORT}")
-    async with websockets.serve(audio_handler, WS_HOST, WS_PORT, max_size=None, ping_interval=None):
+    # ping_interval=20：每 20 秒送一次心跳，避免 Whisper 轉錄或摘要時連線長時間沒有資料，
+    # 被 Cloudflare 等代理視為閒置而切斷。
+    # ping_timeout=None：不因為瀏覽器晚回應就斷線；手機上傳大檔時，回應可能排在音訊資料後面。
+    async with websockets.serve(audio_handler, WS_HOST, WS_PORT, max_size=None, ping_interval=20, ping_timeout=None):
         await asyncio.Future()
 
 if __name__ == "__main__":

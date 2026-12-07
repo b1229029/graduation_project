@@ -55,6 +55,7 @@
         .dropdown-item { padding: 10px 15px; color: #dc3545; display: block; cursor: pointer; text-align: center; font-weight: bold; font-size: 0.9em; transition: 0.2s; }
         .dropdown-item:hover { background-color: #f8d7da; }
     </style>
+    <script src="config.js?v=2026-11-11-tunnel"></script>
 </head>
 <body>
 
@@ -90,7 +91,7 @@
 
 <script>
     // 後端 API 位置與登入使用者資料；未登入時應回 login.html。
-    const API_BASE_URL = "http://127.0.0.1:8000";
+    const API_BASE_URL = window.APP_CONFIG.API_BASE_URL;
     const userJson = localStorage.getItem("whisper_user");
     if (!userJson) window.location.replace("login.html");
     const currentUser = JSON.parse(userJson);

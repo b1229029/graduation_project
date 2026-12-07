@@ -88,6 +88,7 @@
             display: none;
         }
     </style>
+    <script src="config.js?v=2026-11-11-tunnel"></script>
 </head>
 <body>
 
@@ -127,8 +128,8 @@
 </div>
 
 <script>
-    // 後端 REST API 根路徑；本專題預設 FastAPI 跑在 localhost:8000。
-    const API_BASE_URL = "http://127.0.0.1:8000";
+    // 後端 REST API 根路徑，由 config.js 依目前網址決定（本機或 Cloudflare Tunnel）。
+    const API_BASE_URL = window.APP_CONFIG.API_BASE_URL;
 
     function toggleView(view) {
         // 切換登入/註冊表單時順便清掉上一個表單的提示訊息。

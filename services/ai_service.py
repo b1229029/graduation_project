@@ -46,7 +46,7 @@ def analyze_image_content(base64_image, filename="unknown.jpg"):
             base64_image = f"data:image/png;base64,{base64_image}"
 
         payload = {
-            "model": "gpt-5.6-luna",
+            "model": "gpt-5.6-sol",
             "messages": [
                 {
                     "role": "user", 
